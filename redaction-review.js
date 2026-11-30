@@ -5,6 +5,7 @@ function reviewRedactions(pdf, drafts, searched) {
   const surface = $('#redactionSurface');
   const message = $('#redactionReviewStatus');
   const apply = $('#redactionApply');
+  const approve = $('#redactionApprove');
   const remove = $('#redactionRemove');
   const undo = $('#redactionUndo');
   const redo = $('#redactionRedo');
@@ -27,14 +28,26 @@ function reviewRedactions(pdf, drafts, searched) {
 
   function updateControls() {
     const count = boxCount();
+    const match = pageBoxes()[selected]?.suggestion;
+    const pending = new Set();
+    let approved = 0;
+    for (const boxes of drafts.values()) for (const box of boxes) {
+      if (box.suggestion) pending.add(box.suggestion);
+      else approved++;
+    }
     $('#redactionPage').textContent = `${pageNumber} / ${pdf.numPages}`;
     previous.disabled = pageBusy || pageNumber === 1;
     next.disabled = pageBusy || pageNumber === pdf.numPages;
-    apply.disabled = pageBusy || !count || Boolean(gesture);
+    apply.disabled = pageBusy || !approved || Boolean(gesture);
+    apply.textContent = pending.size ? 'Apply approved only' : 'Apply redactions';
+    approve.hidden = !pending.size;
+    approve.disabled = pageBusy || !match || Boolean(gesture);
+    remove.textContent = match ? 'Dismiss selected' : 'Remove selected';
     remove.disabled = pageBusy || selected < 0 || Boolean(gesture);
     undo.disabled = pageBusy || !history.length || Boolean(gesture);
     redo.disabled = pageBusy || !future.length || Boolean(gesture);
     message.textContent = pageError || (pageBusy ? 'Rendering page…'
+      : pending.size ? `${pending.size} pending. ${match ? `Selected: ${match.label}. Click Approve selected to include it.` : 'Select a dashed box to approve or dismiss it.'} Pending suggestions are skipped on export.`
       : !count && searched ? 'No boxes marked. Draw a box to redact manually.'
       : `${pageBoxes().length} on this page · ${count} total`);
   }
@@ -63,7 +76,11 @@ function reviewRedactions(pdf, drafts, searched) {
         button.type = 'button';
         button.className = 'redaction-box';
         button.dataset.box = index;
-        button.setAttribute('aria-label', `Redaction box ${index + 1}`);
+        if (box.suggestion) {
+          button.classList.add('redaction-suggestion');
+          button.title = box.suggestion.label + ' suggestion';
+        }
+        button.setAttribute('aria-label', box.suggestion ? `${box.suggestion.label} suggestion` : `Redaction box ${index + 1}`);
         const handle = document.createElement('span');
         handle.className = 'redaction-corner';
         handle.setAttribute('aria-hidden', 'true');
@@ -101,7 +118,14 @@ function reviewRedactions(pdf, drafts, searched) {
 
   function removeSelected() {
     if (pageBusy || gesture || selected < 0) return;
-    record(pageBoxes().filter((_, index) => index !== selected), -1);
+    const match = pageBoxes()[selected].suggestion;
+    record(pageBoxes().filter((box, index) => index !== selected && (!match || box.suggestion !== match)), -1);
+  }
+
+  function approveSelected() {
+    if (approve.disabled || selected < 0) return;
+    const match = pageBoxes()[selected].suggestion;
+    record(pageBoxes().map(box => box.suggestion === match ? { ...box, suggestion: undefined } : box), selected);
   }
 
   async function showPage(number) {
@@ -211,7 +235,7 @@ function reviewRedactions(pdf, drafts, searched) {
     }
     const boxes = [...pageBoxes()];
     if (mode === 'draw') boxes.push(box);
-    else boxes[index] = box;
+    else boxes[index] = { ...box, suggestion: original.suggestion };
     record(boxes, mode === 'draw' ? boxes.length - 1 : index);
   }
   listen(surface, 'pointerup', event => endGesture(event, true));
@@ -225,6 +249,7 @@ function reviewRedactions(pdf, drafts, searched) {
   listen(previous, 'click', () => void showPage(pageNumber - 1));
   listen(next, 'click', () => void showPage(pageNumber + 1));
   listen(remove, 'click', removeSelected);
+  listen(approve, 'click', approveSelected);
   listen(undo, 'click', () => step(history, future, 'before'));
   listen(redo, 'click', () => step(future, history, 'after'));
   listen(document, 'keydown', event => {

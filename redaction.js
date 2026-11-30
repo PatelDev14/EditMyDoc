@@ -14,7 +14,8 @@ function findRedactionRanges(text, terms, scope) {
   const sentences = new Intl.Segmenter(undefined, { granularity: 'sentence' });
   const ranges = [];
   let matchIndex = 0;
-  for (const { index, segment } of sentences.segment(text)) {
+  // A PDF line wrap should not end a sentence. Keep offsets the same for the boxes.
+  for (const { index, segment } of sentences.segment(text.replace(/\n/g, ' '))) {
     const end = index + segment.length;
     while (matches[matchIndex]?.end <= index) matchIndex++;
     if (!matches[matchIndex]) break;
@@ -25,17 +26,16 @@ function findRedactionRanges(text, terms, scope) {
   return ranges;
 }
 
-async function findRedactionBoxes(page, viewport, terms, scope) {
-  const content = await page.getTextContent();
+async function findRedactionBoxes(page, viewport, content, findRanges) {
   const runs = [];
   let text = '';
   for (const item of content.items) {
     if (typeof item.str !== 'string') continue;
     runs.push({ item, start: text.length, end: text.length + item.str.length });
     text += item.str;
-    if (item.hasEOL) text += ' ';
+    if (item.hasEOL) text += '\n';
   }
-  const ranges = findRedactionRanges(text, terms, scope);
+  const ranges = findRanges(text);
   if (!ranges.length) return [];
 
   const layer = document.createElement('div');
@@ -76,7 +76,8 @@ async function findRedactionBoxes(page, viewport, terms, scope) {
           x: Math.max(0, left / viewport.width),
           y: Math.max(0, top / viewport.height),
           right: Math.min(1, right / viewport.width),
-          bottom: Math.min(1, bottom / viewport.height)
+          bottom: Math.min(1, bottom / viewport.height),
+          suggestion: ranges[i].suggestion
         });
       }
     }
@@ -88,9 +89,13 @@ async function findRedactionBoxes(page, viewport, terms, scope) {
 
 TOOLS.push({
   id: 'redact', cat: 'Acrobat', icon: '█', name: 'Redact text',
-  desc: 'Draw boxes on a PDF or start with matches in selectable text. Review every page before applying redactions.',
+  desc: 'Search or suggest sensitive information in selectable text and English scans. Review every page before applying redactions.',
   actionLabel: 'Review redactions',
   accept: '.pdf', multi: false, opts: [
+    { id: 'detect', label: 'Suggest sensitive information', type: 'select', options: [
+      ['off', 'Off'],
+      ['on', 'Detect sensitive information']
+    ], hint: 'Suggests names, emails, phone numbers, supported IDs, payment details, birth dates, and street addresses.' },
     { id: 'scope', label: 'Redact', type: 'select', options: [
       ['match', 'Matching word or phrase'],
       ['sentence', 'Entire sentence containing a match']
@@ -99,24 +104,59 @@ TOOLS.push({
   ],
   async run([file], options) {
     const terms = [...new Set(options.terms.split(',').map(term => term.trim()).filter(Boolean))];
-    const settings = JSON.stringify([options.scope, terms]);
+    const detect = options.detect === 'on';
+    const searched = detect || Boolean(terms.length);
+    const settings = JSON.stringify([options.scope, terms, detect]);
+    const findRanges = text => {
+      const search = terms.length ? findRedactionRanges(text, terms, options.scope) : [];
+      if (!detect) return search;
+      const suggestions = detectSensitiveRanges(text).flatMap(match => {
+        // An explicit search already marks any overlapping text for redaction.
+        let uncovered = [match];
+        for (const range of search) {
+          uncovered = uncovered.flatMap(part => {
+            if (part.end <= range.start || part.start >= range.end) return [part];
+            const fragments = [];
+            if (part.start < range.start) fragments.push({ ...part, end: range.start });
+            if (part.end > range.end) fragments.push({ ...part, start: range.end });
+            return fragments;
+          });
+        }
+        return uncovered;
+      });
+      return [...search, ...suggestions].sort((a, b) => a.start - b.start);
+    };
     const lastApplied = appliedRedactionDrafts.get(file);
     const loadingTask = loadPdfJs(await file.arrayBuffer());
     try {
       const pdf = await loadingTask.promise;
       const reuseDraft = lastApplied?.settings === settings;
       const drafts = new Map(reuseDraft ? lastApplied.boxes : undefined);
-      if (terms.length && !reuseDraft) {
-        for (let number = 1; number <= pdf.numPages; number++) {
-          status(`Finding matches on page ${number}/${pdf.numPages}`);
-          setProgress(number / pdf.numPages * 95);
-          const page = await pdf.getPage(number);
-          const matches = await findRedactionBoxes(page, page.getViewport({ scale: 2 }), terms, options.scope);
-          if (matches.length) drafts.set(number, matches);
+      if (searched && !reuseDraft) {
+        let worker;
+        try {
+          for (let number = 1; number <= pdf.numPages; number++) {
+            status(`Finding matches on page ${number}/${pdf.numPages}`);
+            setProgress(number / pdf.numPages * 95);
+            const page = await pdf.getPage(number);
+            const content = await page.getTextContent();
+            let matches;
+            if (content.items.some(item => item.str?.trim())) {
+              matches = await findRedactionBoxes(page, page.getViewport({ scale: 2 }), content, findRanges);
+            } else {
+              status(`Reading scanned page ${number}/${pdf.numPages} with OCR…`);
+              worker ??= await openOcrWorker();
+              const scan = await recognizeScannedPage(page, worker);
+              matches = findOcrRedactionBoxes(scan, findRanges);
+            }
+            if (matches.length) drafts.set(number, matches);
+          }
+        } finally {
+          await worker?.terminate();
         }
       }
       setProgress(null);
-      const boxes = await reviewRedactions(pdf, drafts, Boolean(terms.length));
+      const boxes = await reviewRedactions(pdf, drafts, searched);
       if (!boxes) return [];
       const out = await PDFDocument.create();
       let hits = 0;
@@ -132,6 +172,7 @@ TOOLS.push({
         await page.render({ canvasContext: ctx, viewport }).promise;
         ctx.fillStyle = 'black';
         for (const box of boxes.get(number) || []) {
+          if (box.suggestion) continue;
           const left = Math.floor(box.x * viewport.width);
           const top = Math.floor(box.y * viewport.height);
           const right = Math.ceil(box.right * viewport.width);

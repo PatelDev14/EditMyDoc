@@ -775,6 +775,11 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
   z-index: 1;
 }
 
+.redaction-box.redaction-suggestion {
+  border: 2px dashed #92400e;
+  background: rgba(251, 191, 36, .24);
+}
+
 .redaction-drawing { pointer-events: none; }
 
 .redaction-corner {

@@ -878,9 +878,10 @@ function renderList() {
 
   const min = tool.min || 1;
   $('#run').disabled = running || files.length < min || (tool.organizer && !pdfViewer.canExport()) ||
-    (tool.annotation && !pdfAnnotations.hasMarks());
+    (tool.annotation && !pdfAnnotations.hasMarks()) || (tool.handoff && !signatureHandoff.canExport());
   $('#clear').disabled = !files.length;
-  $('#run').textContent = files.length >= min ? (tool.actionLabel || `Run · ${tool.name}`) : `Need ${min}+ file${min > 1 ? 's' : ''}`;
+  const action = tool.handoff ? signatureHandoff.actionLabel() : tool.actionLabel;
+  $('#run').textContent = files.length >= min ? (action || `Run · ${tool.name}`) : `Need ${min}+ file${min > 1 ? 's' : ''}`;
 }
 
 function clearOut() {

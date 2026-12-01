@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=sensitive-review">
+<link rel="stylesheet" href="styles.css?v=pdf-annotations">
 </head>
 <body>
 <div class="app" id="app">
@@ -97,6 +97,41 @@
             </select>
           </div>
         </div>
+        <div class="organizer-controls" id="organizerControls" hidden>
+          <div class="organizer-actions" role="group" aria-label="Selected page actions">
+            <button type="button" class="ghost" id="organizerEarlier" title="Move earlier">← Move</button>
+            <button type="button" class="ghost" id="organizerLater" title="Move later">Move →</button>
+            <button type="button" class="ghost" id="organizerRotate">Rotate 90°</button>
+            <button type="button" class="ghost" id="organizerDelete">Delete</button>
+          </div>
+          <div class="organizer-actions" role="group" aria-label="Insert after selected page or undo">
+            <button type="button" class="ghost" id="organizerBlank">Insert blank</button>
+            <button type="button" class="ghost" id="organizerInsert">Insert PDF</button>
+            <input type="file" id="organizerFile" accept=".pdf,application/pdf" hidden>
+            <button type="button" class="ghost" id="organizerUndo">Undo</button>
+          </div>
+          <p id="organizerStatus" role="status"></p>
+        </div>
+        <div class="organizer-controls" id="annotationControls" hidden>
+          <div class="annotation-settings">
+            <label>Mark
+              <select id="annotationMode">
+                <option value="browse">Browse</option>
+                <option value="highlight">Highlight</option>
+                <option value="note">Note</option>
+                <option value="rectangle">Rectangle</option>
+                <option value="ellipse">Ellipse</option>
+                <option value="ink">Freehand</option>
+              </select>
+            </label>
+            <label>Color <input type="color" id="annotationColor" value="#fbbf24"></label>
+          </div>
+          <label id="annotationNoteField" hidden>Note text
+            <textarea id="annotationNote" rows="2" maxlength="240"></textarea>
+          </label>
+          <button type="button" class="ghost" id="annotationUndo" disabled>Undo</button>
+          <p id="annotationStatus" role="status"></p>
+        </div>
         <div id="viewerThumbs" aria-label="Page thumbnails" role="group"></div>
       </div>
       <div id="viewerViewport" tabindex="0" role="region" aria-label="Document page"></div>
@@ -154,7 +189,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=settings-fields"></script>
+<script src="app.js?v=pdf-annotations"></script>
 <script src="acrobat.js"></script>
 <script src="pro.js"></script>
 <script src="redaction-review.js?v=apply-approved"></script>
@@ -162,7 +197,8 @@
 <script src="vendor/sensitive/compromise.js"></script>
 <script src="sensitive-data.js"></script>
 <script src="redaction.js?v=wrapped-sentences"></script>
-<script src="viewer.js"></script>
+<script src="annotations.js"></script>
+<script src="viewer.js?v=pdf-annotations"></script>
 <script src="preview.js"></script>
 <script src="fix.js"></script>
 </body>

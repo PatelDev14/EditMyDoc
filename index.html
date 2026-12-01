@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=pdf-annotations">
+<link rel="stylesheet" href="styles.css?v=signature-placement">
 </head>
 <body>
 <div class="app" id="app">
@@ -132,6 +132,18 @@
           <button type="button" class="ghost" id="annotationUndo" disabled>Undo</button>
           <p id="annotationStatus" role="status"></p>
         </div>
+        <div class="organizer-controls" id="handoffControls" hidden>
+          <label class="handoff-mode">Mode
+            <select id="handoffMode">
+              <option value="prepare">Prepare to send</option>
+              <option value="sign">Sign this PDF</option>
+            </select>
+          </label>
+          <button type="button" class="ghost" id="handoffPlace" aria-pressed="false">Place field</button>
+          <button type="button" class="ghost" id="handoffUndo">Undo placement</button>
+          <button type="button" class="ghost" id="handoffNext" hidden>Next unsigned field</button>
+          <p id="handoffStatus" role="status"></p>
+        </div>
         <div id="viewerThumbs" aria-label="Page thumbnails" role="group"></div>
       </div>
       <div id="viewerViewport" tabindex="0" role="region" aria-label="Document page"></div>
@@ -145,6 +157,32 @@
     </footer>
   </main>
 </div>
+
+<dialog id="handoffSign" aria-labelledby="handoffSignTitle">
+  <div class="preview-header">
+    <h2 id="handoffSignTitle">Sign field</h2>
+    <button type="button" class="ghost" id="handoffCancel">Cancel</button>
+    <button type="button" class="primary" id="handoffConfirm" disabled>Use signature</button>
+  </div>
+  <div class="handoff-sign-body">
+    <label>Signature style
+      <select id="handoffStyle">
+        <option value="type">Type your name</option>
+        <option value="draw">Draw your signature</option>
+      </select>
+    </label>
+    <label id="handoffTypedField">Name <input id="handoffTyped" type="text" maxlength="100" autocomplete="off"></label>
+    <div id="handoffDrawField" hidden>
+      <canvas id="handoffPad" width="560" height="180" aria-label="Signature drawing pad"></canvas>
+      <button type="button" class="ghost" id="handoffClearPad">Clear drawing</button>
+    </div>
+    <label class="handoff-remember"><input type="checkbox" id="handoffRemember"> Remember this signature until I reload or close this tab</label>
+    <div class="organizer-actions" id="handoffSavedActions" hidden>
+      <button type="button" class="ghost" id="handoffReuse">Use saved signature</button>
+      <button type="button" class="ghost" id="handoffForget">Forget saved signature</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="resultPreview" aria-labelledby="previewTitle">
   <div class="preview-header">
@@ -189,7 +227,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=pdf-annotations"></script>
+<script src="app.js?v=signature-handoff"></script>
 <script src="acrobat.js"></script>
 <script src="pro.js"></script>
 <script src="redaction-review.js?v=apply-approved"></script>
@@ -198,7 +236,8 @@
 <script src="sensitive-data.js"></script>
 <script src="redaction.js?v=wrapped-sentences"></script>
 <script src="annotations.js"></script>
-<script src="viewer.js?v=pdf-annotations"></script>
+<script src="signature-handoff.js?v=signature-placement"></script>
+<script src="viewer.js?v=signature-handoff"></script>
 <script src="preview.js"></script>
 <script src="fix.js"></script>
 </body>

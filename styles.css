@@ -1114,3 +1114,94 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
   touch-action: none;
   cursor: crosshair;
 }
+
+#handoffStatus { color: var(--mute); font-size: 12px; margin-top: 5px; }
+#handoffControls button { padding: 5px 8px; font-size: 12px; }
+.handoff-mode { display: grid; gap: 3px; margin-bottom: 6px; font-size: 12px; }
+
+.handoff-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.handoff-overlay[data-place="true"] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#handoffPlace[aria-pressed="true"] { background: var(--acc2); border-color: var(--acc); }
+
+.handoff-field {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 2px;
+  border: 1px dashed #2563eb;
+  border-radius: 4px;
+  background: rgba(219, 234, 254, .88);
+  color: #1e3a8a;
+  font: 600 12px/1.15 system-ui, sans-serif;
+  text-align: center;
+  user-select: none;
+}
+
+button.handoff-field { pointer-events: auto; cursor: pointer; }
+button.handoff-field:hover { background: #bfdbfe; }
+.handoff-field.handoff-signed { font: italic 16px serif; }
+
+#viewerViewport .handoff-signature-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+  box-shadow: none;
+}
+
+#handoffSign {
+  inset: 0;
+  width: min(620px, calc(100% - 24px));
+  max-height: 90dvh;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+#handoffSign::backdrop { background: rgba(15, 23, 42, .62); }
+
+.handoff-sign-body { display: grid; gap: 12px; padding: 16px; }
+.handoff-sign-body label { display: grid; gap: 4px; font-size: 13px; }
+.handoff-sign-body label[hidden] { display: none; }
+.handoff-sign-body .handoff-remember {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.handoff-remember input { margin-top: 3px; }
+#handoffSavedActions[hidden] { display: none; }
+
+#handoffTyped {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+#handoffPad {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}

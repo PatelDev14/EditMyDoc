@@ -15,6 +15,11 @@ TOOLS.unshift({
   viewer: true, annotation: true, accept: '.pdf', multi: false, opts: [],
   actionLabel: 'Export PDF',
   run: ([file]) => pdfViewer.exportAnnotations(file)
+}, {
+  id: 'handoff', cat: 'Workspace', icon: '✍', name: 'Signature handoff',
+  desc: 'Place signature fields to send to someone else, or open a handoff PDF to sign it locally.',
+  viewer: true, handoff: true, accept: '.pdf', multi: false, opts: [],
+  run: ([file]) => signatureHandoff.exportPdf(file)
 });
 
 const pdfViewer = (() => {
@@ -34,6 +39,7 @@ const pdfViewer = (() => {
   let history = [];
   let editing = false;
   let annotating = false;
+  let handingOff = false;
   let inserting = false;
   let draggedPage;
   let thumbnailVersion = 0;
@@ -57,7 +63,9 @@ const pdfViewer = (() => {
     history = [];
     editing = false;
     annotating = false;
+    handingOff = false;
     pdfAnnotations.reset();
+    signatureHandoff.reset();
     inserting = false;
     draggedPage = undefined;
     organizer.hidden = true;
@@ -177,7 +185,10 @@ const pdfViewer = (() => {
       if (version !== renderVersion) return;
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', 'Page ' + pageNumber + ' of ' + pages.length);
-      viewport.replaceChildren(annotating ? pdfAnnotations.showPage(canvas, pageNumber) : canvas);
+      let display = canvas;
+      if (annotating) display = pdfAnnotations.showPage(canvas, pageNumber);
+      if (handingOff) display = signatureHandoff.showPage(canvas, pageNumber, size);
+      viewport.replaceChildren(display);
       if (displayedPage !== entry) viewport.scrollTo(0, 0);
       displayedPage = entry;
       if ($('#status').textContent === 'Opening PDF…') status('');
@@ -254,6 +265,12 @@ const pdfViewer = (() => {
       pages = loaded;
       editing = Boolean(selectedTool.organizer);
       annotating = Boolean(selectedTool.annotation);
+      handingOff = Boolean(selectedTool.handoff);
+      if (handingOff) {
+        await signatureHandoff.start(loaded[0].document, () => version === documentVersion, goToPage);
+        if (version !== documentVersion) return;
+        renderList();
+      }
       if (annotating) pdfAnnotations.start();
       organizer.hidden = !editing;
       zoom.value = 'page';
@@ -455,7 +472,7 @@ const pdfViewer = (() => {
     viewport.focus({ preventScroll: true });
   });
   document.addEventListener('keydown', event => {
-    if (root.hidden || sidebarOpen || running || $('#resultPreview').open) return;
+    if (root.hidden || sidebarOpen || running || $('#resultPreview').open || $('#handoffSign').open) return;
     if ((editing || annotating) && (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z' &&
         !event.target.closest?.('input, select, textarea, [contenteditable]')) {
       if (editing ? !history.length : !pdfAnnotations.hasMarks()) return;

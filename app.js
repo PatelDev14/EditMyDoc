@@ -810,10 +810,10 @@ function renderNav() {
 }
 
 function selectTool(id) {
-  if (tool.id === 'viewer') pdfViewer.close();
+  if (tool.viewer) pdfViewer.close();
   const legacyImageCompression = id === 'imgcompress';
   tool = TOOLS.find(t => t.id === (legacyImageCompression ? 'imgconv' : id)) || TOOLS.find(t => t.id === 'merge');
-  $('#app').classList.toggle('viewing-pdf', tool.id === 'viewer');
+  $('#app').classList.toggle('viewing-pdf', Boolean(tool.viewer));
   files = [];
   location.hash = tool.id;
   $('#title').textContent = tool.name;
@@ -877,7 +877,8 @@ function renderList() {
   }).join('');
 
   const min = tool.min || 1;
-  $('#run').disabled = running || files.length < min;
+  $('#run').disabled = running || files.length < min || (tool.organizer && !pdfViewer.canExport()) ||
+    (tool.annotation && !pdfAnnotations.hasMarks());
   $('#clear').disabled = !files.length;
   $('#run').textContent = files.length >= min ? (tool.actionLabel || `Run · ${tool.name}`) : `Need ${min}+ file${min > 1 ? 's' : ''}`;
 }
@@ -909,7 +910,7 @@ function addFiles(list) {
   clearOut();
   setProgress(null);
   renderList();
-  if (tool.id === 'viewer') pdfViewer.open(files[0]);
+  if (tool.viewer) pdfViewer.open(files[0], tool);
 }
 
 function resultRow({ name, blob, note }) {
@@ -939,7 +940,7 @@ async function run() {
     o[x.id] = el ? el.value : (x.value ?? '');
   });
   running = true;
-  for (const id of ['#nav', '#drop', '#list', '#opts', '#clear']) $(id).inert = true;
+  for (const id of ['#nav', '#drop', '#list', '#opts', '#clear', '#viewer']) $(id).inert = true;
   $('#run').disabled = true;
   if (tool.id !== 'redact') clearOut();
   status('Working…');
@@ -967,7 +968,7 @@ async function run() {
     setProgress(null);
   } finally {
     running = false;
-    for (const id of ['#nav', '#drop', '#list', '#opts', '#clear']) $(id).inert = false;
+    for (const id of ['#nav', '#drop', '#list', '#opts', '#clear', '#viewer']) $(id).inert = false;
     renderList();
   }
 }
@@ -997,7 +998,7 @@ $('#file').addEventListener('change', e => {
 
 $('#run').addEventListener('click', run);
 $('#clear').addEventListener('click', () => {
-  if (tool.id === 'viewer') pdfViewer.close();
+  if (tool.viewer) pdfViewer.close();
   files = [];
   clearOut();
   status('');
@@ -1012,7 +1013,7 @@ $('#list').addEventListener('click', e => {
   const a = b.dataset.a;
   if (a === 'del') {
     files.splice(i, 1);
-    if (tool.id === 'viewer') pdfViewer.close();
+    if (tool.viewer) pdfViewer.close();
   }
   else {
     const j = a === 'up' ? i - 1 : i + 1;

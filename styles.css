@@ -980,6 +980,23 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .pdf-open #viewer { overflow-anchor: none; }
 
+.organizer-controls {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.organizer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.organizer-actions + .organizer-actions { margin-top: 5px; }
+.organizer-actions button { padding: 5px 8px; font-size: 12px; }
+#organizerStatus { color: var(--mute); font-size: 12px; margin-top: 4px; }
+#organizerStatus:empty { display: none; }
+#viewerThumbs button[draggable="true"] { cursor: grab; }
+
 #viewerThumbs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
@@ -1032,4 +1049,68 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
   .viewer-pagination { gap: 3px; }
 
   #viewerViewport { padding: 8px; }
+}
+
+.annotation-settings {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.annotation-settings label,
+#annotationNoteField {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+#annotationNoteField[hidden] { display: none; }
+
+.annotation-settings input[type="color"] {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+#annotationNote {
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+#annotationUndo { padding: 5px 8px; font-size: 12px; }
+#annotationStatus { color: var(--mute); font-size: 12px; margin-top: 4px; }
+
+.annotation-surface {
+  position: relative;
+  margin-inline: auto;
+}
+
+#viewerViewport .annotation-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+#viewerViewport .annotation-overlay[data-active="true"] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
 }

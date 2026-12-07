@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Private PDF Toolbox — 100% local, zero uploads</title>
-<meta name="description" content="Merge, split, compress, protect, convert PDFs and images entirely in your browser. Nothing is uploaded. Your files never leave your device.">
+<title>Private PDF Toolbox | Merge, Redact &amp; Sign PDFs Locally</title>
+<meta name="description" content="Merge, redact, sign, and organize PDFs right in your browser. Search English scans with local OCR, review edits, and download your files without uploading them.">
+<link rel="canonical" href="https://editmydoc.si/">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=signature-placement">
+<link rel="stylesheet" href="styles.css?v=search-guides">
 </head>
 <body>
 <div class="app" id="app">
@@ -151,6 +152,11 @@
 
     <footer class="footer">
       <p>Files are processed locally with JavaScript. No servers, no accounts, no tracking. Your data never leaves this tab.</p>
+      <div class="guide-links" role="group" aria-label="PDF guides">
+        <a href="guides/merge-pdfs.html">Merge PDFs</a>
+        <a href="guides/redact-scanned-pdfs.html">Redact scanned PDFs</a>
+        <a href="guides/sign-pdfs.html">Sign PDFs</a>
+      </div>
       <p class="ad-slot">
         <span>Support private tools · <a href="https://buy.stripe.com/dRmeVdeip1IL6JT1Pf6Vq00" target="_blank" rel="noopener noreferrer">Buy me a coffee</a></span>
       </p>
@@ -227,7 +233,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="app.js?v=signature-handoff"></script>
+<script src="app.js?v=ranked-search"></script>
 <script src="acrobat.js"></script>
 <script src="pro.js"></script>
 <script src="redaction-review.js?v=apply-approved"></script>

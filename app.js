@@ -772,8 +772,62 @@ function getCats() {
 const collapsedToolGroups = new Set();
 let searchingTools = false;
 
+const toolSearchAliases = {
+  viewer: 'read pdf open document preview',
+  merge: 'combine join stack pdfs',
+  split: 'extract separate remove specific pages pdf',
+  compress: 'shrink reduce pdf file size smaller',
+  rotate: 'turn sideways orientation flip',
+  organize: 'arrange rearrange move insert delete pdf pages',
+  reorder: 'change page order reverse pages',
+  annotate: 'markup draw comment shapes notes',
+  redact: 'black out hide sensitive personal information OCR scans mask text',
+  handoff: 'esign electronic signature sign pdf request signature',
+  sign: 'signature image stamp logo',
+  'extract-text': 'copy select readable text txt',
+  img2pdf: 'jpg to pdf png to pdf photos to pdf',
+  pdf2img: 'pdf to jpg pdf to png export pdf pages',
+  imgconv: 'shrink compress convert photos picture quality',
+  imgresize: 'change image dimensions pixels',
+  metadata: 'document author title properties',
+  sanitize: 'strip clear metadata privacy',
+  hash: 'sha256 sha1 hash integrity',
+  unzip: 'extract archive zip'
+};
+
+function normalizeToolSearch(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/\bpdfs\b/g, 'pdf');
+}
+
+function findTools(query) {
+  const ignored = new Set(['a', 'an', 'and', 'the', 'my', 'how', 'do', 'i', 'to', 'from', 'on', 'with']);
+  const tokens = query.split(/\s+/);
+  const useful = tokens.filter(token => !ignored.has(token));
+  const words = [...new Set(useful.length ? useful : tokens)];
+  return TOOLS.map(item => {
+    const name = normalizeToolSearch(item.name);
+    const aliases = normalizeToolSearch(toolSearchAliases[item.id] || '');
+    const details = normalizeToolSearch(`${item.id} ${item.desc} ${item.cat}`);
+    const nameWords = name.split(' ');
+    const aliasWords = aliases.split(' ');
+    const detailWords = details.split(' ');
+    let score = name === query ? 100 : name.startsWith(query) ? 30 : 0;
+    if (` ${aliases} `.includes(` ${query} `)) score += 15;
+    for (const word of words) {
+      if (nameWords.includes(word)) score += 10;
+      else if (aliasWords.includes(word)) score += 7;
+      else if (detailWords.includes(word)) score += 3;
+      else if (nameWords.some(token => token.startsWith(word)) || aliasWords.some(token => token.startsWith(word))) score += 2;
+      else return { item, score: 0 };
+    }
+    return { item, score };
+  }).filter(result => result.score).sort((a, b) => b.score - a.score)
+    .map(result => result.item);
+}
+
 function renderNav() {
-  const query = $('#toolSearch').value.trim().toLowerCase();
+  const query = normalizeToolSearch($('#toolSearch').value);
   if (!searchingTools) {
     for (const group of $$('#nav details[data-category]')) {
       if (group.open) collapsedToolGroups.delete(group.dataset.category);
@@ -781,21 +835,16 @@ function renderNav() {
     }
   }
   searchingTools = Boolean(query);
-  const words = query ? query.split(/\s+/) : [];
-  const cats = getCats();
+  const cats = query ? { 'Search results': findTools(query) } : getCats();
   let html = '';
   let count = 0;
   for (const [cat, list] of Object.entries(cats)) {
-    const filtered = list.filter(t => {
-      const label = `${t.name} ${t.desc} ${t.id} ${cat}`.toLowerCase();
-      return words.every(word => label.includes(word));
-    });
-    if (!filtered.length) continue;
-    count += filtered.length;
+    if (!list.length) continue;
+    count += list.length;
     const category = escapeHtml(cat);
     html += `<details class="tool-group" data-category="${category}" ${query || !collapsedToolGroups.has(cat) ? 'open' : ''}>
       <summary class="cat-label">${category}</summary><div class="tool-group-items">`;
-    html += filtered.map(t =>
+    html += list.map(t =>
       `<button type="button" data-id="${t.id}" ${t.id === tool.id ? 'class="on" aria-current="page"' : ''} title="${escapeHtml(t.desc)}">
         <i aria-hidden="true">${escapeHtml(t.icon)}</i>${escapeHtml(t.name)}
       </button>`

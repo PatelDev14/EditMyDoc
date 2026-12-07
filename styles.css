@@ -1205,3 +1205,43 @@ button.handoff-field:hover { background: #bfdbfe; }
   touch-action: none;
   cursor: crosshair;
 }
+
+/* PDF workflow guides */
+.guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-block: 12px;
+}
+
+.guide-links a,
+.tool-guide a:not(.guide-cta) {
+  color: var(--acc);
+  text-underline-offset: 3px;
+}
+
+.tool-guide {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: clamp(24px, 6vw, 64px) 20px;
+}
+
+.tool-guide h1 { margin-top: 18px; }
+.tool-guide h2 { margin-top: 24px; font-size: 20px; }
+.tool-guide p,
+.tool-guide ol { margin-top: 10px; }
+.tool-guide ol { padding-inline-start: 24px; }
+.tool-guide li + li { margin-top: 6px; }
+
+.guide-cta {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  background: var(--acc);
+  color: white;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.guide-cta:hover { background: var(--acc-hover); }
